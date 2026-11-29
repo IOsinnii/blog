@@ -1,11 +1,16 @@
 project:
   type: website
   output-dir: docs
+  render:
+    - index.qmd
+    - about.qmd
+    - posts/
 
 website:
   title: "Ivan Osinnii"
   site-url: "https://iosinnii.github.io/blog-iosinnii/"
   description: "Notes on computational biology, translational multi-omics, agentic AI, and life in the mountains."
+  favicon: assets/favicon.svg
   open-graph: true
   navbar:
     right:
