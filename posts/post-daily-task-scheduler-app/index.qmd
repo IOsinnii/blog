@@ -1,0 +1,46 @@
+---
+title: "The App I Built and Actually Use"
+description: "One of my first apps, a simple daily task scheduler, grew into a desktop app with trip packing checklists, sticky notes that remind you later, and a gentle dark theme."
+author: "Ivan Osinnii"
+date: "2026-12-02"
+categories: [apps, javascript, electron, productivity, ai-assisted]
+image: "thumbnail.png"
+---
+
+*This is one of the first apps I ever built, and yet it has been immensely useful as my solo task scheduler. Now I've added some exciting new features. Read on...*
+
+It started as the classic beginner project: a to-do list in plain HTML, CSS and JavaScript, hosted for free on GitHub Pages. Nothing fancy, but I kept opening it every day. So instead of moving on to the next tutorial, I kept growing it.
+
+------------------------------------------------------------------------
+
+## What it does now
+
+**Tasks.** Due dates, categories and priorities. You can view them as a list you reorder by dragging, or as a Kanban board with Pending, In Progress and Completed columns.
+
+![The task list in the new Dusk theme.](tasks.png)
+
+![The same tasks as a Kanban board.](board.png)
+
+**Trip Checklist.** You pick a template (weekend, business trip, road trip by car) and tick things off as you pack. A progress bar fills up until it says *everything is packed*. Then there's my favourite button: **Uncheck all (return trip)**, so nothing gets left in the hotel.
+
+![A packing list, grouped by category, with a progress bar.](trip.png)
+
+**Sticky Notes with delayed reminders.** You write "take the pizza out" and set it for 15 minutes. You get a real Windows or macOS notification, even with the window closed. If the laptop was off when a reminder was due, the app shows it the next time it starts.
+
+![Sticky notes; the pink one has a reminder in 50 minutes.](notes.png)
+
+**Three calm themes**, including *Dusk*, a gentle dark mode with slate blues and a soft apricot accent (the one in the screenshots).
+
+## Why it became a desktop app
+
+Browser storage is fragile: clear your site data and your tasks are gone. So I wrapped the app in [Electron](https://www.electronjs.org/). Now everything is saved to a plain JSON file in my Documents folder, which is easy to back up or sync. The app lives in the system tray, can start when I log in, and works offline. Every page also has *Export* and *Import* buttons, so moving data between the website and the desktop app takes one file.
+
+The code is on [GitHub](https://github.com/IOsinnii/daily-task-scheduler/tree/feature/desktop-app-notes-trips).
+
+------------------------------------------------------------------------
+
+::: {.callout-note collapse="false"}
+## Side note: how it was made
+
+The first version was all mine and very basic. Later I let GitHub Copilot try a bigger UI overhaul, which added priorities and the Kanban board. The newest round I built in conversation with Claude Code. I'd describe a need in one line, like *"a checklist to make sure I took everything on a trip"* or *"a sticky note that reminds me later"*. Then we'd build it, test it in the real app, and fix what was off: a reminder bug, a hard-to-read title in dark mode, a sticky-note hover that wobbled too much. The ideas came from my own days. That's why I actually use it.
+:::
