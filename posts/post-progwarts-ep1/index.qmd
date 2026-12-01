@@ -1,0 +1,299 @@
+---
+title: "Welcome to Progwarts: Rescuing Coders with If, For and While"
+description: "Episode 1 of a cartoon Python series for complete beginners: decisions and loops (if, for and while), told as a rescue at Progwarts, the school of wizardly programming."
+author: "Ivan Osinnii"
+date: "2026-11-30"
+categories: [python, teaching, screencast, beginners, progwarts]
+image: "thumbnail.png"
+resources:
+  - progwarts-ep1-the-rescue-script.mp4
+  - poster.png
+---
+
+**Episode 1: five young coders disappear** from Progwarts, the school of wizardly programming. Always the best ones, always right after they pushed something brilliant. On the dungeon wall, someone has written: *the Camera of Horros been open.* Headmaster Debuggledore chants *Expecto Pitonum!*, the Great Python appears, and the two follow a glowing cable into the dark. Every locked door and fork on the way needs a new piece of Python, and by the end of six minutes you can write it yourself.
+
+This is the start of a second Python series, for anyone starting from zero: no maths or coding background needed. My [three-part video course](/posts/post-python-for-lab-scientists/) covers the basics for lab scientists in plain screencasts. Here, each lesson is a short cartoon story, set in a small comic fable I wrote. The idea stays the same: no maths, no jargon you have not met yet, and every new idea shown working on screen.
+
+------------------------------------------------------------------------
+
+## The episode (6 min)
+
+```{=html}
+<div style="border: 1px solid #dee2e6; border-radius: 10px; overflow: hidden; margin: 1rem 0 0.6rem;">
+  <video controls preload="metadata" poster="poster.png" width="100%" style="display: block;" src="progwarts-ep1-the-rescue-script.mp4"></video>
+</div>
+```
+
+**After this episode you can:**
+
+1. Make Python choose between two or more paths with `if`, `elif` and `else`.
+2. Combine tests with `and`, `or` and `not`, and ask whether a value is in a list with `in`.
+3. Repeat work with `for` and `while`, and stop a loop early with `break` or skip a round with `continue`.
+
+------------------------------------------------------------------------
+
+## What happens, and what it teaches
+
+| Scene | What happens | Python |
+|---|---|---|
+| 1 | Welcome to Progwarts, and five coders are missing | — |
+| 2 | A locked door wants the chant | `if` / `else` |
+| 3 | The cable splits three ways | `elif` |
+| 4 | The ghost's clipboard, and a camera to sneak past | `and`, `or`, `not` |
+| 5 | Is Colin on one of the missing posters? | `in` |
+| 6 | Five coders tied to five chairs | `for`, counting as you go, `range` |
+| 7 | Colin is stuck at a whiteboard that says `while stuck: coffee()` | `while`, and a loop that never ends |
+| 8 | Four rooms, one hidden camera | `continue`, `break` |
+| 9 | Everyone walks out | an `if` inside a `for` |
+
+------------------------------------------------------------------------
+
+## The spells, to copy
+
+Every block below runs as it is. Paste it into a Python console or a script and compare with the output underneath.
+
+### A door that decides: `if` and `else`
+
+The test after `if` is either `True` or `False`. Python runs only one of the two indented blocks.
+
+```python
+chant = "expecto pitonum"
+if chant == "expecto pitonum":
+    print("the door opens")
+else:
+    print("access denied")
+```
+
+```
+the door opens
+```
+
+### More than two ways: `elif`
+
+Python checks the tests from top to bottom and runs the **first** block whose test is `True`. The rest are skipped.
+
+```python
+cable = "green"
+if cable == "red":
+    print("to the dungeon")
+elif cable == "green":
+    print("to the server crypt")
+else:
+    print("turn back")
+```
+
+```
+to the server crypt
+```
+
+### Combining tests: `and`, `or`, `not`
+
+`and` is `True` only when both sides are `True`. `or` is `True` when at least one side is. `not` flips `True` to `False` and back.
+
+```python
+promising = True
+pushed_today = True
+if promising and pushed_today:
+    print("the ghost takes the coder")
+
+camera_on = True
+lens_cap_on = True
+if (not camera_on) or lens_cap_on:
+    print("we slip past")
+```
+
+```
+the ghost takes the coder
+we slip past
+```
+
+### Is it in the list? `in`
+
+```python
+missing = ["Tab", "Pip", "Dot", "Semi", "Colin"]
+if "Colin" in missing:
+    print("Colin is on a poster")
+```
+
+```
+Colin is on a poster
+```
+
+### Once for every item: `for`
+
+The indented lines run once for each item in the list. The last line is not indented, so it runs only once, after the loop.
+
+```python
+found = 0
+for coder in missing:
+    print("free", coder)
+    found = found + 1
+print(found)
+```
+
+```
+free Tab
+free Pip
+free Dot
+free Semi
+free Colin
+5
+```
+
+No list? `range` gives you the numbers. It starts at 0 and stops **before** the number you give it.
+
+```python
+for step in range(3):
+    print("step", step)
+```
+
+```
+step 0
+step 1
+step 2
+```
+
+### As long as it is true: `while`
+
+A `while` loop repeats as long as its test is `True`. Something inside the loop must change what the test looks at. If nothing does, the loop runs forever (stop it with Ctrl+C).
+
+```python
+cups = 0
+while cups < 3:
+    cups = cups + 1
+    print("coffee", cups)
+```
+
+```
+coffee 1
+coffee 2
+coffee 3
+```
+
+### Skip or stop: `continue` and `break`
+
+`continue` skips the rest of this round and goes on to the next item. `break` leaves the loop at once.
+
+```python
+rooms = ["empty", "empty", "camera", "empty"]
+for room in rooms:
+    if room == "empty":
+        continue
+    print("found the", room)
+    break
+```
+
+```
+found the camera
+```
+
+### A decision inside a loop
+
+The `if` sits inside the `for`, so it is indented once. Its own lines are indented twice. The indentation shows what belongs to what.
+
+```python
+lens_cap_on = True
+for coder in missing:
+    if lens_cap_on:
+        print(coder, "walks out")
+    else:
+        print(coder, "is still on camera")
+```
+
+```
+Tab walks out
+Pip walks out
+Dot walks out
+Semi walks out
+Colin walks out
+```
+
+------------------------------------------------------------------------
+
+## Try it yourself
+
+Now with real data: a few plate-reader readings instead of spells.
+
+**1. Predict the output.** What does this print? Decide before you run it.
+
+```python
+reading = 0.85
+if reading > 1.0:
+    print("too high")
+elif reading > 0.5:
+    print("good")
+else:
+    print("too low")
+```
+
+::: {.callout-tip collapse="true"}
+## Answer
+
+`good`. The first test, `0.85 > 1.0`, is `False`, so Python moves on. The second, `0.85 > 0.5`, is `True`, so it prints `good` and skips the `else`.
+:::
+
+**2. Fill in the blanks.** Count how many wells read above 0.5. The answer should be 2.
+
+```python
+readings = [0.12, 0.85, 0.44, 0.97]
+above = 0
+for r in readings:
+    if r ____ 0.5:
+        above = ________
+print(above)
+```
+
+::: {.callout-tip collapse="true"}
+## Answer
+
+```python
+readings = [0.12, 0.85, 0.44, 0.97]
+above = 0
+for r in readings:
+    if r > 0.5:
+        above = above + 1
+print(above)
+```
+
+The `if` is inside the `for`, so the test runs once per reading. Only 0.85 and 0.97 pass, so `above` ends at 2.
+:::
+
+**3. Find the bug.** This dilution series should print 1, 10 and 100, then stop. Instead it never ends. Why?
+
+```python
+dilution = 1
+while dilution < 1000:
+    print(dilution)
+```
+
+::: {.callout-tip collapse="true"}
+## Answer
+
+Nothing inside the loop changes `dilution`, so `dilution < 1000` stays `True` forever. Add a line that makes each step ten times larger:
+
+```python
+dilution = 1
+while dilution < 1000:
+    print(dilution)
+    dilution = dilution * 10
+```
+
+Now it prints `1`, `10`, `100`, and stops when `dilution` reaches 1000.
+:::
+
+------------------------------------------------------------------------
+
+## How it was made
+
+The episode is drawn and timed entirely from code, like the earlier videos, but with a different toolkit:
+
+- The comic panels are SVG drawings animated in the browser with **GSAP**, with hand-drawn outlines from **Rough.js**. The characters come from the fable's own drawings.
+- Each character has its own voice from **Kokoro**, an offline text-to-speech model. Every sentence is spoken on its own, with a short pause after it, and yes/no questions get a rising tone. Without that, the model reads short lines too flat and too fast.
+- **Playwright** films the page frame by frame, and **ffmpeg** joins the scenes and lays the voices at their exact times.
+- **Claude** wrote the story beats, the scenes and the build scripts with me, one review round at a time.
+
+------------------------------------------------------------------------
+
+## Next time
+
+The whiteboard in the secret room said `def escape():`, and nobody explained it. In Episode 2, the Great Python itself goes missing, and the students have to write their own spell: a **function**.
