@@ -2,6 +2,8 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/post-progwarts-ep1/index.html",
+      "/posts/post-llomics-jev-pbmc/index.html",
       "/posts/post-take-x-and-add-ai/index.html",
       "/posts/post-python-for-lab-scientists/index.html",
       "/posts/post-currently-learning-professionally/index.html",

@@ -1,0 +1,151 @@
+---
+title: "Wrap, Ask, Gate in Code: Releasing llomics (Python/R) with a 10k PBMC and TypeSafe Jev Showcase"
+description: "Turning 415 MB single-cell and bulk differential expression outputs into ~2 KB self-describing JSON payloads for calibrated System 1 decision models and deterministic code gates."
+author: "Ivan Osinnii"
+date: "2026-11-29"
+categories: [bioinformatics, transcriptomics, single-cell, ai-agents, python, r]
+image: "thumbnail.png"
+resources:
+  - pbmc10k_jev_explorer.html
+  - llomics_r_logo.svg
+  - llomics_python_logo.svg
+---
+
+Most of the excitement around AI in biology has focused on **System 2** models: deliberative, chain-of-thought LLMs that write essays, synthesize literature, and reason across multiple steps. Yet a huge share of daily computational biology does not need an essay. It needs fast, calibrated judgment: *Which immune lineage is this cluster? Is it a doublet? Are the quality controls sound?*
+
+The recent advent of **TypeSafe AI's Jev** (alongside Google's Gemini Decision 1) marks a quiet architectural shift: the arrival of **System 1 decision models**. Borrowing Daniel Kahneman's distinction between fast intuition and slow deliberation, System 1 models generate zero text tokens. Instead, they take a structured program state and evaluate closed-set typed questions (choices, binary probabilities, and rubric scores) in a single parallel forward pass, returning calibrated probabilities in roughly 200 milliseconds rather than overconfident, verbalized text guesses.
+
+That creates a practical bridge problem for bioinformatics. A single clustering or differential expression step outputs a 415 MB AnnData or Seurat object and a 20,000-row marker table. Neither a biologist nor a System 1 model should read that raw. What works instead is a clean separation of duties:
+
+1. **Wrap:** Code computes the statistics, quality metrics, and technical artefact checks first, distilling each cluster or contrast into a ~2 KB self-describing JSON unit.
+2. **Ask:** A System 1 decision model answers narrow, typed questions over one unit at a time (leaving System 2 reasoning models for the hard, ambiguous cases).
+3. **Gate in code:** Plain deterministic code decides whether those calibrated probabilities are strong enough to settle the label or must be routed to manual review.
+
+This post introduces [**llomics v0.1**](https://github.com/IOsinnii/llomics){target="_blank"}, a joint Python and R package built around that pattern, and walks through a concrete single-cell showcase on the **10x Genomics 10k Human PBMC** dataset using **Scanpy**, **Scrublet**, and **TypeSafe AI's Jev**.
+
+***
+
+## 1. llomics v0.1: One Contract Across Python and R
+
+```{=html}
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5rem; align-items: center; margin: 1.75rem 0;">
+  <div style="text-align: center;">
+    <img src="llomics_r_logo.svg" alt="llomics R package logo" style="width: 300px; max-width: 44vw; height: auto;" />
+    <div style="font-size: 0.9rem; color: #475569; margin-top: 0.4rem; font-weight: 500;">R package (Seurat, limma)</div>
+  </div>
+  <div style="text-align: center;">
+    <img src="llomics_python_logo.svg" alt="llomics Python package logo" style="width: 300px; max-width: 44vw; height: auto;" />
+    <div style="font-size: 0.9rem; color: #475569; margin-top: 0.4rem; font-weight: 500;">Python package (Scanpy, AnnData)</div>
+  </div>
+</div>
+```
+
+Omics teams split their work across Python and R, so llomics ships native packages for both languages governed by a single schema contract. A cross-language parity test verifies that given the same input table, Python and R emit the exact same JSON payload field by field.
+
+Each wrapper sits directly on top of the statistical test you already run:
+
+::: {.panel-tabset}
+
+### Python (Scanpy)
+
+```python
+import llomics
+
+payload = llomics.rank_genes_groups(
+    adata, "leiden", method="wilcoxon",
+    n_features=15,
+    panel=["CD3D", "MS4A1", "LYZ"],
+    question="Which PBMC population is each cluster?",
+    sample_key="donor", batch_key="run",
+    out="outputs/markers.llomics.json",
+)
+```
+
+### R (Seurat & limma)
+
+```r
+library(llomics)
+
+payload <- llomics_FindAllMarkers(
+  obj, only.pos = TRUE,
+  n_features = 15, panel = c("CD3D", "MS4A1", "LYZ"),
+  question = "Which PBMC population is each cluster?",
+  sample_col = "donor", batch_col = "run", doublet_col = "scDblFinder.class",
+  out = "outputs/markers.llomics.json"
+)
+```
+
+:::
+
+Instead of leaving arithmetic or quality checks to the model, llomics computes four things deterministically in code before writing each unit (~2 KB):
+
+1. **Unpadded top markers and null-aware canonical panels:** Non-informative technical transcripts (mitochondrial, ribosomal, and *MALAT1*) are filtered out of the top-15 list. Expected canonical markers are always reported, recording null rather than zero when a gene is absent from the filtered matrix so "not measured" is never confused with "not expressed".
+2. **Dataset-relative comparisons:** Cluster quality medians (gene complexity, mitochondrial percentage) and doublet fractions are paired with dataset-wide reference values so the model reads a relative comparison rather than guessing fixed cutoffs.
+3. **Six technical artefact panels:** Shipped gene panels for sex, stress, cell cycle, haemoglobin, mitochondrial, and ribosomal dominance are scored against all significant features.
+4. **Statistical trust checks:** Replicate counts, p-value histogram shape, batch-by-group confounding, and cell-level pseudoreplication are recorded explicitly as pass, warn, fail, or not run.
+
+You can try the Python package directly in your browser without installing anything via the [Pyodide live demo](https://iosinnii.github.io/llomics/){target="_blank"}, or explore the source and nine agent skills on [GitHub](https://github.com/IOsinnii/llomics){target="_blank"}.
+
+***
+
+## 2. Showcase: 10k Human PBMCs with Scanpy and TypeSafe Jev
+
+To show how self-describing cluster payloads pair with a calibrated decision model, let us look at the **10x Genomics 10k Human PBMCs (v3 chemistry)** workflow.
+
+After standard Scanpy quality control (200 to 5,000 genes per cell, under 15% mitochondrial reads), **Scrublet** doublet scoring on raw counts, Leiden clustering (resolution 0.6), and Wilcoxon differential expression, the dataset contains **10,639 cells across 19 clusters**.
+
+### Querying TypeSafe AI's Jev
+
+Each cluster summary is sent alongside three dataset median reference values (genes per cell, mitochondrial percentage, and Scrublet predicted doublet fraction) to **TypeSafe AI's Jev** in a single parallel batch (~200 ms for all 19 clusters), returning calibrated probability distributions across four typed questions:
+
+* **Cell type (Choice):** Evaluates 11 canonical PBMC populations (CD4+ T cells, CD8+ T cells, NK cells, B cells, Plasma cells, CD14+ Monocytes, FCGR3A+ Monocytes, Conventional dendritic cells, Plasmacytoid dendritic cells, Megakaryocytes / Platelets, Hematopoietic progenitors) plus an Other / Unknown fallback.
+* **Low quality (Noul):** Calibrated probability in $[0, 1]$ that the cluster exhibits apoptotic or low-complexity signatures relative to the dataset reference.
+* **Doublet (Noul):** Calibrated probability in $[0, 1]$ that the cluster represents heterotypic doublets based on co-expression of mutually exclusive lineage markers (such as T-cell *CD3D* with B-cell *MS4A1* or monocyte *LYZ*) and Scrublet's predicted doublet percentage relative to the dataset median.
+* **Lineage specificity (Score):** Ordered rubric from 0 (ambiguous or mixed) through 1 (moderate marker support) to 2 (canonical marker profile) measuring how cleanly the markers define a single lineage.
+
+### Five Deterministic Code Gates
+
+Judgments come from Jev; the triage decision lives in plain Python. A cluster is **Auto-Assigned** only if it clears all five gates simultaneously:
+
+| Gate | Threshold | Failure Reason |
+| :--- | :--- | :--- |
+| **1. Cell-type confidence** | $\ge 0.85$ | Low confidence |
+| **2. Low-quality probability** | $< 0.50$ | Low quality |
+| **3. Doublet probability** | $< 0.50$ | Doublet |
+| **4. Lineage specificity score** | $\ge 1.00$ (of $2.00$) | Low specificity |
+| **5. Top-1 minus Top-2 margin** | $\ge 0.50$ | Small margin |
+
+Any cluster where the top choice is Other / Unknown is also flagged for review.
+
+***
+
+## 3. Results: What the Gates Catch
+
+![2-Panel UMAP of 10,639 post-QC PBMCs: Leiden clusters (left) vs. Jev 5-gate triage (right).](pbmc10k_jev_umap.png)
+
+Out of **10,639 cells across 19 Leiden clusters**:
+
+* **8 clusters (7,466 cells, 70.2%)** pass every gate and are **Auto-Assigned** (CD4+ T cells, CD8+ T cells, B cells, and CD14+ Monocytes).
+* **11 clusters (3,173 cells, 29.8%)** are routed to **Needs Manual Review** with explicit reason codes:
+  * **Heterotypic Doublet Clusters (Clusters 16 and 18):** Scrublet flags ~91% of cells in both clusters as doublets (median UMIs above 14,500). Jev assigns a 0.96 doublet probability to Cluster 16 (B-cell and monocyte co-expression) and 0.98 to Cluster 18 (T-cell and monocyte co-expression).
+  * **Lineage-Boundary Lymphocytes (Cluster 10, 723 cells):** Top markers (*KLRB1*, *GZMK*, *NKG7*, *GZMA*, *KLRG1*) represent mucosal-associated invariant T (MAIT) and NKT cells bridging T and NK programs. Jev splits probability between CD8+ T cells (0.72) and NK cells (0.19) with 0.69 confidence and 0.95 specificity, triggering the confidence and specificity gates rather than forcing a noisy call.
+  * **Rare Progenitors & Dendritic Subsets (Clusters 1, 9, and 17):** Cluster 17 (26 cells; *CD34*, *PRSS57*, *SOX4*, *CDK6*) is identified as Hematopoietic progenitors (0.95) while gated for review on low specificity (0.10) and doublet risk (0.93) so a biologist confirms the rare population. Cluster 1 (*HLA-DPB1*, *CST3*) is caught by the margin gate between Conventional DCs (0.50) and CD14+ Monocytes (0.38).
+
+### Interactive 5-Gate UMAP and Probability Explorer
+
+Use the sliders below to adjust the five triage gates in real time and click any cluster on the UMAP or table to inspect its Wilcoxon markers, Scrublet doublet percentage, and calibrated Jev probability distribution:
+
+```{=html}
+<div style="margin: 1.5rem 0; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);">
+  <iframe src="pbmc10k_jev_explorer.html" style="width: 100%; height: 920px; border: none;" loading="lazy"></iframe>
+</div>
+```
+
+***
+
+## 4. Escalating Flagged Clusters to System 2
+
+This architecture keeps high-throughput pipelines fast, cheap, and auditable: **System 1 (Jev)** handles the 70%+ canonical majority with calibrated probabilities in milliseconds, and only the flagged review clusters need to be escalated to a **System 2 reasoning model** (such as Claude or Gemini) or a domain scientist for sub-lineage disambiguation.
+
+* **llomics (Python and R packages, contract, and agent skills):** [github.com/IOsinnii/llomics](https://github.com/IOsinnii/llomics){target="_blank"} (and [live browser demo](https://iosinnii.github.io/llomics/){target="_blank"})
+* **10k PBMC + TypeSafe Jev pipeline and interactive notebook:** [github.com/IOsinnii/pbmc10k-jev-annotation](https://github.com/IOsinnii/pbmc10k-jev-annotation){target="_blank"}
