@@ -5,6 +5,8 @@ author: "Ivan Osinnii"
 date: "2026-10-25"
 categories: [learning, ai-agents, pharma-rd, inflammation, musculoskeletal, machine-learning, communication]
 image: "learning_roadmap.svg"
+draft: true
+draft-mode: gone
 ---
 
 ![](learning_roadmap.svg){fig-alt="Professional Learning & Research Radar" width="100%"}
