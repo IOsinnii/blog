@@ -1,0 +1,114 @@
+---
+title: "Cloud Bulk RNA-seq Preprocessing: 525 Million Reads from FASTQ to Gene Counts on Google Colab"
+description: "Building a resumable, reproducible bulk RNA-seq pipeline (fastp + Salmon against Ensembl GRCm39) for 14 mouse liver libraries in the cloud — covering the systems bottlenecks, QC, and biological validation."
+author: "Ivan Osinnii"
+date: "2026-12-02"
+categories: [bioinformatics, python-and-code]
+image: "fig1_salmon_qc_holtzy.png"
+---
+
+Moving raw next-generation sequencing preprocessing off an institutional HPC cluster and onto an on-demand cloud runtime changes the nature of the work. The algorithms are well known; what breaks in practice are memory ceilings, ephemeral local disks, FUSE storage deadlocks, and mid-run disconnects.
+
+In this post, I document reprocessing **14 raw single-end mouse liver bulk RNA-seq libraries** (8 wild-type controls and 6 *Rps2*-A226Y ribosomal mistranslation mutants; **525.5 million reads**, ~16 GB of compressed FASTQ files) from my [earlier Rps2-A226Y liver multi-omics study](../rps2-a226y-liver-integrated-omics/index.qmd) against **Ensembl GRCm39 (release 115)** — end to end in Google Colab and Google Drive.
+
+---
+
+## 1. The Cloud Engineering Lesson: STAR vs. Salmon
+
+My first prototype ran a standard splice-aware STAR genome alignment workflow on a 50 GB High-RAM Colab runtime. A single test sample aligned cleanly in five minutes, but scaling the full STAR workflow inside a cloud notebook exposed three practical bottlenecks:
+
+1. **Genome index footprint:** Building the mouse GRCm39 STAR suffix-array index required ~44 GB RAM, 25 GB of disk space, and nearly 30 minutes of largely single-threaded suffix-array sorting.
+2. **Drive FUSE deadlocks on huge archives:** Writing a single 25 GB index archive directly through Colab's Google Drive FUSE mount deadlocked the kernel I/O thread, and Python's standard zip writer truncated the archive silently.
+3. **CPU core throttling:** Running selective alignment on a standard 2-core Colab CPU took 11–14 minutes per sample, whereas switching to Colab Pro's 8-core High-RAM runtime cut per-sample runtime by roughly 4x.
+
+Switching from genome-level STAR alignment to **Salmon 1.10.2 selective alignment** (with sequence-bias correction and automatic library-type detection) against the Ensembl GRCm39 cDNA transcriptome removed almost all of that friction:
+
+| Engineering Metric | STAR (Genome Index) | Salmon (Selective Alignment) |
+| :--- | :--- | :--- |
+| Reference download | ~810 MB (FASTA + GTF) | ~55 MB (Ensembl cDNA FASTA) |
+| Index build time | ~25–30 min | ~90 sec |
+| Peak memory | ~44 GB | ~3–4 GB |
+| Per-sample output size | ~1.2 GB (sorted BAM) | ~5 MB (counts + QC JSON) |
+| Library strandedness | Manual column check | Auto-detected (unstranded, U) |
+
+When the downstream goal is gene- and transcript-level expression quantification rather than splice-junction discovery or variant calling, Salmon selective alignment is fast enough to rebuild its index from scratch on any fresh cloud VM in under two minutes.
+
+---
+
+## 2. Resumable Pipeline Architecture
+
+Cloud notebooks can disconnect mid-batch. Rather than treating 14 samples as an all-or-nothing script, I structured the workflow around four simple reliability guards:
+
+```{mermaid}
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#F2F6FA', 'primaryTextColor': '#1F2933', 'primaryBorderColor': '#2B5C8F', 'lineColor': '#2B5C8F', 'secondaryColor': '#FDF3F0', 'tertiaryColor': '#FCFBF9', 'edgeLabelBackground': '#FCFBF9', 'fontFamily': 'sans-serif' }}}%%
+flowchart LR
+    A["Google Drive<br/>14 FASTQ files (~16 GB)"] --> B["Stage 1 FASTQ<br/>on local SSD"]
+    B --> C["fastp 0.23.4<br/>Read-only QC JSON"]
+    B --> D["Salmon 1.10.2<br/>Selective alignment (-l A)"]
+    C --> E["Sync sample outputs<br/>+ os.sync() to Drive"]
+    D --> E
+    E --> F["Wipe local temp<br/>& advance checkpoint"]
+    F --> G["Aggregate 14 samples<br/>QC CSV + Parquet counts"]
+    linkStyle default stroke:#2B5C8F,stroke-width:2px
+```
+
+- **Version pinning & logging:** Every run writes exact tool versions (Salmon 1.10.2, fastp 0.23.4, Python 3.13.18) alongside the results.
+- **Deterministic metadata parsing:** Sample IDs, genotypes, library IDs, and sequencing lanes are parsed directly from the raw FASTQ filenames into a structured sample sheet.
+- **Local SSD staging with immediate cleanup:** One compressed FASTQ (~1.1 GB) is staged onto local SSD at a time, processed, synced back to Drive, and deleted before the next sample starts.
+- **Idempotent checkpointing:** Before processing each sample, the loop checks whether its quantification and QC files already exist and are non-empty in Drive. Upgrading from a 2-core to an 8-core runtime mid-run simply resumed cleanly from sample 3 of 14.
+
+```bash
+# Per-sample quantification with automatic strandedness and sequence-bias correction
+salmon quant \
+  -i /content/grcm39_salmon/salmon_index \
+  -l A \
+  -r "$LOCAL_FASTQ" \
+  -p "$THREADS" \
+  --validateMappings \
+  --seqBias \
+  -o "$LOCAL_OUT"
+```
+
+After all 14 samples completed, transcript counts were summarized to Ensembl gene IDs using a transcript-to-gene table parsed directly from the Ensembl FASTA headers, exporting both CSV and compressed Parquet matrices for fast downstream loading in Python or R.
+
+---
+
+## 3. Quality Control Across All 14 Libraries
+
+Every library passed quality control cleanly: **525.5 million total reads** (mean **37.5M reads/sample**, range 29.4M–42.9M), **92.0%–94.1%** selective alignment rates to GRCm39, and **94.9%–95.5%** Q30 base quality. Salmon consistently identified an unstranded single-end library protocol (51 bp reads) across all 14 samples, with tight GC content (48.8%–50.6%).
+
+![](fig1_salmon_qc_holtzy.png){fig-alt="Two-panel horizontal QC figure: zero-baseline horizontal bars of sequencing depth per sample paired with a Cleveland dot plot comparing Salmon mapping rate and Q30 base quality across all 14 mouse liver libraries."}
+
+| Metric | WT Controls (n = 8) | *Rps2*-A226Y Mutants (n = 6) | All Samples (n = 14) |
+| :--- | :---: | :---: | :---: |
+| Total reads / sample | 32.0M – 42.9M | 29.4M – 41.6M | 29.4M – 42.9M (mean 37.5M) |
+| Salmon mapping rate | 92.98% – 94.09% | 92.02% – 93.82% | 92.02% – 94.09% |
+| Q30 base quality | 95.13% – 95.52% | 94.90% – 95.50% | 94.90% – 95.52% |
+| GC content | 49.17% – 50.34% | 48.76% – 50.60% | 48.76% – 50.60% |
+
+---
+
+## 4. Transcriptome Structure & Biological Sanity Check
+
+Filtering for robustly expressed genes (at least 1 TPM in at least 4 samples) retained **11,522 expressed liver genes**. Principal component analysis across the top 2,000 most variable genes shows *Rps2*-A226Y livers shifted along **PC1 (20.3% of variance)** relative to wild-type controls, alongside expected inter-individual biological spread along **PC2 (17.4%)**.
+
+![](fig2_liver_pca_holtzy.png){fig-alt="PCA scatterplot of mouse liver log2-TPM expression across top 2,000 variable genes showing Rps2 A226Y mutants shifted left along PC1 relative to WT controls."}
+
+As a biological sanity check on the cloud-quantified counts, I ran a quick Welch *t*-test with Benjamini–Hochberg FDR correction across all **10,893 expressed protein-coding genes**. Filtering explicitly to the Ensembl protein-coding biotype proved important: with short 51 bp unstranded single-end reads, processed pseudogenes such as *Atp6v0c-ps2* can absorb multimapped reads and appear spuriously enriched if left unfiltered.
+
+Among protein-coding genes, **139 genes passed FDR < 0.05** (126 down-regulated, 13 up-regulated in *Rps2*-A226Y), cleanly recovering hallmark pathways of the *Rps2*-A226Y liver phenotype:
+
+- **Somatotropic axis suppression:** Down-regulation of *Ghr* (growth hormone receptor) and *Igfals* (IGF-binding protein acid labile subunit), a classic endocrine signature of chronic proteostatic stress and aging models.
+- **Metabolic & redox remodeling:** Reduced expression of *Msrb1* (methionine sulfoxide reductase B1), *Shmt2* (mitochondrial one-carbon metabolism), *Haao* (kynurenine/NAD+ synthesis), and *Mid1ip1* (lipogenesis regulation).
+- **Proteostasis & xenobiotic stress induction:** Up-regulation of *Ddi2* (the protease that activates NRF1 for proteasome recovery), *Stt3b* (ER N-glycosylation quality control), and *Cyp2b10* (liver xenobiotic/CAR stress response).
+
+![](fig3_rps2_volcano_holtzy.png){fig-alt="Volcano plot of 10,893 expressed protein-coding mouse liver genes comparing Rps2 A226Y mutants against WT controls, highlighting down-regulated somatotropic/metabolic genes and up-regulated proteostasis/stress genes at FDR < 0.05."}
+
+---
+
+## 5. Practical Takeaways
+
+- **Choose the aligner for the runtime:** On cloud notebooks, Salmon selective alignment cuts memory by ~10x and storage by ~200x compared to STAR + BAMs, while recovering clean biological signal from raw FASTQs.
+- **Checkpoint every sample:** Per-sample local staging, Drive syncing, and skip-if-complete checks turn an ephemeral notebook into a fault-tolerant mini-pipeline.
+- **Inspect biotypes on short single-end reads:** Always check whether top hits include processed pseudogenes before interpreting pathway shifts on 50 bp single-end libraries.
+- **Design QC figures for fast reading:** Applying [Yan Holtz's dataviz principles](https://github.com/holtzy/dataviz-skills) — zero-baseline horizontal bars for counts, a zoomed Cleveland dot plot for tightly clustered percentages, direct labels, and visual inspection of every rendered PNG — turns routine QC tables into figures a multidisciplinary team can read in five seconds.
