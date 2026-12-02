@@ -3,7 +3,7 @@ title: "Wrap, Ask, Gate in Code: Releasing llomics (Python/R) with a 10k PBMC an
 description: "Turning 415 MB single-cell and bulk differential expression outputs into ~2 KB self-describing JSON payloads for calibrated System 1 decision models and deterministic code gates."
 author: "Ivan Osinnii"
 date: "2026-11-29"
-categories: [bioinformatics, transcriptomics, single-cell, ai-agents, python, r]
+categories: [bioinformatics, ai, python-and-code]
 image: "thumbnail.png"
 resources:
   - pbmc10k_jev_explorer.html

@@ -3,7 +3,7 @@ title: "“Take X and Add AI”: Notes of a Reluctant Convert"
 description: "A personal reflection on moving from skepticism at a 2018 pathology conference to building with agentic AI"
 author: "Ivan Osinnii"
 date: "2026-11-01"
-categories: [ai-agents, learning, philosophy, music, bioinformatics]
+categories: [ai, bioinformatics, personal]
 image: "thumbnail.jpg"
 resources:
   - bachpiece_Ivan.mp3

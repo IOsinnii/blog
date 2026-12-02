@@ -3,7 +3,7 @@ title: "What Am I Currently Learning Professionally?"
 description: "A synthesis of the six tracks on my desk right now: agentic AI & MCP, Python/HPC tooling, ML & multi-omics statistics, pharma Target ID, tendinopathy/OA inflammation, and scientific storytelling."
 author: "Ivan Osinnii"
 date: "2026-10-25"
-categories: [learning, ai-agents, pharma-rd, inflammation, musculoskeletal, machine-learning, communication]
+categories: [ai, pharma-and-health, teaching]
 image: "learning_roadmap.svg"
 draft: true
 draft-mode: gone

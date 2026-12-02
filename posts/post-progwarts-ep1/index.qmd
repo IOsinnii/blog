@@ -3,7 +3,7 @@ title: "Welcome to Progwarts: Rescuing Coders with If, For and While"
 description: "Episode 1 of a cartoon Python series for complete beginners: decisions and loops (if, for and while), told as a rescue at Progwarts, the school of wizardly programming."
 author: "Ivan Osinnii"
 date: "2026-11-30"
-categories: [python, teaching, screencast, beginners, progwarts]
+categories: [python-and-code, teaching]
 image: "thumbnail.png"
 resources:
   - progwarts-ep1-the-rescue-script.mp4

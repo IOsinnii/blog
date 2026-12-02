@@ -3,7 +3,7 @@ title: "The App I Built and Actually Use"
 description: "One of my first apps, a simple daily task scheduler, grew into a desktop app with trip packing checklists, sticky notes that remind you later, and a gentle dark theme."
 author: "Ivan Osinnii"
 date: "2026-12-02"
-categories: [apps, javascript, electron, productivity, ai-assisted]
+categories: [python-and-code, ai]
 image: "thumbnail.png"
 ---
 

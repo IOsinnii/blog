@@ -4,7 +4,7 @@ description: "A three-part video course introducing Python to wet-lab scientists
 author: "Ivan Osinnii"
 date: "2026-10-30"
 date-modified: "2026-11-10"
-categories: [python, teaching, screencast, beginners, ai-tools]
+categories: [python-and-code, teaching, ai]
 image: "thumbnail.png"
 resources:
   - python-basics.mp4
