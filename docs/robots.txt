@@ -1,1 +1,1 @@
-Sitemap: https://iosinnii.github.io/blog-iosinnii/sitemap.xml
+Sitemap: https://iosinnii.github.io/blog/sitemap.xml

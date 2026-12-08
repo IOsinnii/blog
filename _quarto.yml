@@ -8,7 +8,7 @@ project:
 
 website:
   title: "Ivan Osinnii"
-  site-url: "https://iosinnii.github.io/blog-iosinnii/"
+  site-url: "https://iosinnii.github.io/blog/"
   description: "Notes on computational biology, translational multi-omics, agentic AI, and life in the mountains."
   favicon: assets/favicon.svg
   open-graph: true
